@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>playchess.org • Free Online Chess</title>
+    <style>
+        /* Exact Lichess.org System Color Palette */
+        :root {
+            --bg-darker: #161512;
+            --bg-lighter: #262421;
+            --text-primary: #bababa;
+            --text-bright: #fff;
+            --lichess-accent: #629924;
+            --board-light: #f0d9b5;
+            --board-dark: #b58863;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-darker); 
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Lichess Top Navigation Bar Layout */
+        header {
+            background-color: #1e1c18;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid #2d2b27;
+            box-shadow: 0 2px 2px rgba(0,0,0,0.3);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--text-bright);
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .nav-links span { cursor: pointer; transition: color 0.15s; }
+        .nav-links span:hover { color: var(--text-bright); }
+
+        /* Lichess Main Workspace Setup */
+        .main-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 40px auto;
+            width: 100%;
+            padding: 0 20px;
+        }
+
+        /* Precision Chessground Geometric Container */
+        .board-wrapper {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.7);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .board { 
+            width: 560px; 
+            height: 560px; 
+            display: grid; 
+            grid-template-columns: repeat(8, 1fr); 
+            grid-template-rows: repeat(8, 1fr); 
+        }
+
+        .square { 
+            width: 70px; 
+            height: 70px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 52px; 
+            user-select: none; 
+            position: relative;
+        }
+
+        .dark { background-color: var(--board-dark); }
+        .light { background-color: var(--board-light); }
+
+        .piece { 
+            cursor: grab; 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            z-index: 10;
+        }
+        .piece:active { cursor: grabbing; }
+        .drag-over { background-color: rgba(98, 153, 36, 0.6) !important; }
+
+        /* Lichess Right Side Panel Component (Game Meta & Logs) */
+        .side-panel {
+            width: 360px;
+            background-color: var(--bg-lighter);
+            border-radius: 3px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            height: 560px;
+        }
+
+        .panel-header {
+            background-color: #1e1c18;
+            padding: 15px;
+            font-weight: bold;
+            border-bottom: 1px solid #363431;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .live-indicator {
+            background-color: var(--lichess-accent);
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 3px;
+            text-transform: uppercase;
+        }
+
+        .move-history {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.95rem;
+            display: grid;
+            grid-template-columns: 40px 1fr 1fr;
+            gap: 8px 0;
+            align-content: start;
+        }
+
+        .move-num { color: #666; }
+        .move-val { color: var(--text-bright); padding-left: 5px; }
+
+        .panel-footer {
+            padding: 15px;
+            background-color: #1e1c18;
+            border-top: 1px solid #363431;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Lichess Global Navbar Navigation -->
+    <header>
+        <div class="logo-area">
+            <span>♞ playchess.org</span>
+        </div>
+        <div class="nav-links">
+            <span>Play</span>
+            <span>Puzzles</span>
+            <span>Learn</span>
+            <span>Watch</span>
+            <span>Community</span>
+            <span>Tools</span>
+        </div>
+        <div style="font-weight: bold; color: var(--lichess-accent);">ONLINE</div>
+    </header>
+
+    <!-- Main Dynamic Dynamic Layout Interface -->
+    <div class="main-container">
+        <div class="board-wrapper">
+            <div class="board" id="chessboard"></div>
+        </div>
+
+        <!-- Lichess Sidebar Companion Module -->
+        <div class="side-panel">
+            <div class="panel-header">
+                <span>Casual Game</span>
+                <span class="live-indicator">playchess-ws</span>
+            </div>
+            <div class="move-history" id="moveLog">
+                <!-- Move listings render sequentially here -->
+            </div>
+            <div class="panel-footer">
+                <span style="color: var(--text-primary); font-size: 0.9rem;">Free • Open Source • No Ads</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Exact layout matrix array mapping
+        const boardLayout = [
+            ['♜','♞','♝','♛','♚','♝','♞','♜'],
+            ['♟','♟','♟','♟','♟','♟','♟','♟'],
+            ['','','','','','','',''],
+            ['','','','','','','',''],
+            ['','','','','','','',''],
+            ['','','','','','','',''],
+            ['♙','♙','♙','♙','♙','♙','♙','♙'],
+            ['♖','♘','♗','♕','♔','♗','♘','♖']
+        ];
+
+        const boardElement = document.getElementById('chessboard');
+        const moveLogElement = document.getElementById('moveLog');
+        let draggedPiece = null;
+        let moveCount = 1;
+
+        // Render the 8x8 structural grid matching Chessground aesthetics
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const square = document.createElement('div');
+                const isDark = (r + c) % 2 === 1;
+                square.className = `square ${isDark ? 'dark' : 'light'}`;
+                square.dataset.coord = `${String.fromCharCode(97 + c)}${8 - r}`;
+                
+                square.addEventListener('dragover', (e) => e.preventDefault());
+                square.addEventListener('dragenter', () => square.classList.add('drag-over'));
+                square.addEventListener('dragleave', () => square.classList.remove('drag-over'));
+                
+                square.addEventListener('drop', () => {
+                    square.classList.remove('drag-over');
+                    if (draggedPiece) {
+                        const targetCoord = square.dataset.coord;
+                        
+                        if (square.hasChildNodes()) {
+                            square.removeChild(square.firstChild);
+                        }
+                        square.appendChild(draggedPiece);
+                        
+                        // Push standard coordinate move logging live into side panel interface
+                        logMove(targetCoord);
+                    }
+                });
+
+                if (boardLayout[r][c]) {
+                    const piece = document.createElement('div');
+                    piece.className = 'piece';
+                    piece.innerText = boardLayout[r][c];
+                    piece.draggable = true;
+                    
+                    piece.addEventListener('dragstart', () => { draggedPiece = piece; });
+                    piece.addEventListener('dragend', () => { draggedPiece = null; });
+                    
+                    square.appendChild(piece);
+                }
+                boardElement.appendChild(square);
+            }
+        }
+
+        // Functional side logs renderer
+        function logMove(coord) {
+            if (moveCount % 2 === 1) {
+                const numNode = document.createElement('div');
+                numNode.className = 'move-num';
+                numNode.innerText = `${Math.ceil(moveCount / 2)}.`;
+                moveLogElement.appendChild(numNode);
+            }
+            const valNode = document.createElement('div');
+            valNode.className = 'move-val';
+            valNode.innerText = coord;
+            moveLogElement.appendChild(valNode);
+            moveCount++;
+        }
+    </script>
+</body>
+</html>
